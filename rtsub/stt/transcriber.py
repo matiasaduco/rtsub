@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import logging
 import threading
 from dataclasses import dataclass
 from queue import Empty, Queue
 from typing import Callable
 
 import numpy as np
+
+logger = logging.getLogger("rtsub.transcriber")
 
 from ..audio.base import SAMPLE_RATE, AudioChunk
 
@@ -28,9 +31,11 @@ class Transcriber:
         on_transcript: Callable[[Transcript], None],
         language: str | None = None,
         model: str = "auto",
+        on_error: Callable[[Exception], None] | None = None,
     ) -> None:
         self.in_queue = in_queue
         self.on_transcript = on_transcript
+        self.on_error = on_error
         self.language = language
         self._requested_model = model
         self._stop = threading.Event()
@@ -61,13 +66,23 @@ class Transcriber:
         return device, compute, model
 
     def _run(self) -> None:
+        try:
+            self._run_inner()
+        except Exception as exc:
+            if self.on_error:
+                self.on_error(exc)
+
+    def _run_inner(self) -> None:
         import torch
         from faster_whisper import WhisperModel
         from silero_vad import load_silero_vad, VADIterator
 
         device, compute, model_name = self._pick_device_and_model()
+        logger.info("Loading Whisper model '%s' on %s (%s)...", model_name, device, compute)
         model = WhisperModel(model_name, device=device, compute_type=compute)
+        logger.info("Whisper model loaded.")
         vad = load_silero_vad()
+        logger.info("VAD loaded. Transcriber ready.")
 
         # Per-speaker rolling state
         buffers: dict[str | None, np.ndarray] = {}
@@ -96,6 +111,7 @@ class Transcriber:
             except Exception:
                 text = ""
             if text:
+                logger.debug("Transcript: %s", text)
                 self.on_transcript(Transcript(text=text, speaker=speaker, final=True))
             buffers[speaker] = np.zeros(0, dtype=np.float32)
             speech_state[speaker] = False

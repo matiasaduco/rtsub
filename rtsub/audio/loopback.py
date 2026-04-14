@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import logging
 import sys
 import threading
 from queue import Queue
 
 import numpy as np
+
+logger = logging.getLogger("rtsub.loopback")
 
 from .base import SAMPLE_RATE, AudioChunk, AudioSource
 
@@ -22,7 +25,17 @@ def _pick_loopback_mic():
 
     if sys.platform.startswith("win"):
         speaker = sc.default_speaker()
-        return sc.get_microphone(id=str(speaker.name), include_loopback=True)
+        mics = sc.all_microphones(include_loopback=True)
+        for m in mics:
+            if m.isloopback and m.id == speaker.id:
+                return m
+        # Fallback: any loopback device
+        for m in mics:
+            if m.isloopback:
+                return m
+        raise RuntimeError(
+            "No se encontró un dispositivo de loopback WASAPI para el speaker por defecto."
+        )
 
     # Linux / PulseAudio: the monitor of the default sink appears as a regular mic.
     speaker = sc.default_speaker()
@@ -62,7 +75,15 @@ class LoopbackSource(AudioSource):
             self._thread.join(timeout=2)
 
     def _run(self) -> None:
+        try:
+            self._run_inner()
+        except Exception as exc:
+            if self.on_error:
+                self.on_error(exc)
+
+    def _run_inner(self) -> None:
         mic = _pick_loopback_mic()
+        logger.info("Loopback recording from: %s", getattr(mic, 'name', mic))
         with mic.recorder(samplerate=SAMPLE_RATE, channels=1, blocksize=CHUNK_SAMPLES) as rec:
             while not self._stop.is_set():
                 data = rec.record(numframes=CHUNK_SAMPLES)

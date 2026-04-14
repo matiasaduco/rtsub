@@ -4,8 +4,8 @@ from collections import deque
 from dataclasses import dataclass
 
 from PyQt6.QtCore import Qt, QPoint, QTimer, pyqtSignal
-from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen
-from PyQt6.QtWidgets import QWidget
+from PyQt6.QtGui import QColor, QFont, QFontMetrics, QIcon, QPainter, QPainterPath, QPen
+from PyQt6.QtWidgets import QApplication, QPushButton, QWidget
 
 
 @dataclass
@@ -40,6 +40,22 @@ class OverlayWindow(QWidget):
         self._position_bottom_center()
 
         self.transcript_received.connect(self._on_transcript)
+
+        # Close button (top-right corner)
+        self._close_btn = QPushButton("✕", self)
+        self._close_btn.setFixedSize(28, 28)
+        self._close_btn.setStyleSheet(
+            "QPushButton { background: rgba(60,60,60,180); color: white; border: none; "
+            "border-radius: 14px; font-size: 16px; font-weight: bold; }"
+            "QPushButton:hover { background: rgba(200,50,50,220); }"
+        )
+        self._close_btn.move(self.width() - 34, 4)
+        self._close_btn.clicked.connect(self._quit_app)
+
+    def _quit_app(self) -> None:
+        app = QApplication.instance()
+        if app:
+            app.quit()
 
     def _position_bottom_center(self) -> None:
         screen_obj = self.screen()
@@ -76,6 +92,10 @@ class OverlayWindow(QWidget):
 
     def mouseReleaseEvent(self, event):
         self._drag_offset = None
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._close_btn.move(self.width() - 34, 4)
 
     def paintEvent(self, event):
         if not self._lines:

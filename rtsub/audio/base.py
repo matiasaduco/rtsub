@@ -3,6 +3,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from queue import Queue
+from typing import Callable
 
 import numpy as np
 
@@ -20,6 +21,7 @@ class AudioSource(ABC):
 
     def __init__(self, out_queue: "Queue[AudioChunk]") -> None:
         self.out_queue = out_queue
+        self.on_error: Callable[[Exception], None] | None = None
 
     @abstractmethod
     def start(self) -> None: ...
