@@ -1,0 +1,80 @@
+# Virtual Environment
+.venv/
+venv/
+.venv-win/
+ENV/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Testing
+.pytest_cache/
+.tox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+.hypothesis/
+
+# Type checking
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Config local (no commit)
+config.json
+config.local.json
+
+# Whisper/ML Models (si los cacheas localmente)
+models/
+*.bin
+*.pt
+*.pth
+
+# Audio files (para testing/development)
+*.wav
+*.mp3
+*.flac
+*.ogg
+
+# IDE-specific
+*.sublime-project
+*.sublime-workspace
